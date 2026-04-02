@@ -18,3 +18,13 @@ class Config:
     }
     
     DIFFICULTY_LEVELS = ["junior", "mid", "senior"]
+    
+    # Retry configuration
+    RETRY_MAX_ATTEMPTS = 3
+    RETRY_INITIAL_WAIT = 1.0  # seconds
+    RETRY_BACKOFF_FACTOR = 2.0
+    RETRY_MAX_WAIT = 60.0  # seconds
+    RETRY_JITTER = True
+    
+    # API timeout
+    API_TIMEOUT = 30.0  # seconds
