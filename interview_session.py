@@ -51,6 +51,10 @@ class InterviewSession:
                 self.difficulty, 
                 self.system_prompt
             )
+            self.messages.append({
+                "role": "assistant",
+                "content": opening_question,
+            })
             self.turn_count = 1
             logger.info("Interview started")
             return opening_question
@@ -119,11 +123,22 @@ class InterviewSession:
         Returns:
             Dictionary containing session summary and message history
         """
+        feedback = self.llm_client._default_feedback()
+        try:
+            feedback = self.llm_client.generate_structured_feedback(
+                messages=self.messages,
+                topic=self.topic,
+                difficulty=self.difficulty,
+            )
+        except Exception as e:
+            logger.warning(f"Failed to generate structured feedback: {str(e)}")
+
         session_data = {
             "topic": self.topic,
             "difficulty": self.difficulty,
             "turn_count": self.turn_count,
             "messages": self.messages,
+            "feedback": feedback,
         }
         logger.info(f"Interview ended after {self.turn_count} turns")
         return session_data
