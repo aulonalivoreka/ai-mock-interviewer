@@ -42,6 +42,44 @@ def print_info(text: str):
     print(f"\nℹ️  {text}\n")
 
 
+def print_structured_feedback(feedback: dict):
+    """Print structured feedback from the interviewer."""
+    print_section("STRUCTURED FEEDBACK")
+
+    overall = feedback.get("overall_score", 0)
+    scores = feedback.get("scores", {})
+    strengths = feedback.get("strengths", [])
+    improvements = feedback.get("improvement_areas", [])
+    summary = feedback.get("summary", "")
+    next_steps = feedback.get("next_steps", [])
+
+    print(f"Overall Score: {overall}/10")
+    print("\nDetailed Scores:")
+    print(f"  - Clarity: {scores.get('clarity', 0)}/10")
+    print(f"  - Technical Depth: {scores.get('technical_depth', 0)}/10")
+    print(f"  - Communication: {scores.get('communication', 0)}/10")
+    print(f"  - Problem Solving: {scores.get('problem_solving', 0)}/10")
+
+    if strengths:
+        print("\nStrengths:")
+        for item in strengths:
+            print(f"  - {item}")
+
+    if improvements:
+        print("\nAreas to Improve:")
+        for item in improvements:
+            print(f"  - {item}")
+
+    if summary:
+        print("\nSummary:")
+        print(f"  {summary}")
+
+    if next_steps:
+        print("\nNext Steps:")
+        for item in next_steps:
+            print(f"  - {item}")
+
+
 def select_topic() -> str:
     """Let user select an interview topic."""
     print_header("SELECT INTERVIEW TOPIC")
@@ -197,6 +235,7 @@ def run_interview():
         print(f"Topic: {session_data['topic'].replace('_', ' ').title()}")
         print(f"Difficulty: {session_data['difficulty'].capitalize()}")
         print(f"Questions asked: {session_data['turn_count']}")
+        print_structured_feedback(session_data.get("feedback", {}))
         print(f"\nThank you for practicing! Review the conversation above for feedback.")
         
     except ValueError as e:
