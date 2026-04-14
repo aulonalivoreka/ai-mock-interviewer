@@ -1,3 +1,5 @@
+import json
+
 from openai import OpenAI, RateLimitError, APIError, APIConnectionError, APITimeoutError
 from config import Config
 from utils import (
@@ -132,3 +134,104 @@ class InterviewLLMClient:
         
         logger.debug(f"Generating opening question for {topic} at {difficulty} level")
         return self.get_interviewer_response(system_prompt, messages)
+
+    @staticmethod
+    def _default_feedback(reason: str = "Not enough interview data to generate feedback.") -> dict:
+        """Return a safe default feedback payload."""
+        return {
+            "overall_score": 0,
+            "scores": {
+                "clarity": 0,
+                "technical_depth": 0,
+                "communication": 0,
+                "problem_solving": 0,
+            },
+            "strengths": [],
+            "improvement_areas": [],
+            "summary": reason,
+            "next_steps": [],
+        }
+
+    @staticmethod
+    def _extract_json_payload(raw_text: str) -> dict:
+        """Extract and parse JSON from a model response."""
+        try:
+            return json.loads(raw_text)
+        except json.JSONDecodeError:
+            pass
+
+        start = raw_text.find("{")
+        end = raw_text.rfind("}")
+        if start == -1 or end == -1 or end <= start:
+            raise APIException("Unable to parse feedback JSON from model response.")
+
+        try:
+            return json.loads(raw_text[start : end + 1])
+        except json.JSONDecodeError as exc:
+            raise APIException("Invalid feedback JSON format returned by model.") from exc
+
+    def generate_structured_feedback(self, messages: list, topic: str, difficulty: str) -> dict:
+        """
+        Generate structured end-of-session feedback in JSON format.
+
+        Args:
+            messages: Full interview message history
+            topic: Interview topic
+            difficulty: Interview difficulty
+
+        Returns:
+            Dictionary containing structured feedback
+        """
+        if len(messages) < 2:
+            return self._default_feedback()
+
+        transcript_lines = []
+        for msg in messages:
+            role = "Candidate" if msg.get("role") == "user" else "Interviewer"
+            transcript_lines.append(f"{role}: {msg.get('content', '').strip()}")
+        transcript = "\n\n".join(transcript_lines)
+
+        feedback_system_prompt = (
+            "You are an expert technical interview evaluator. "
+            "Return only valid JSON with no markdown, no extra text."
+        )
+
+        feedback_request = (
+            f"Evaluate this mock interview transcript. Topic: {topic}. Difficulty: {difficulty}.\n\n"
+            "Return JSON with exactly this schema:\n"
+            "{\n"
+            "  \"overall_score\": integer 1-10,\n"
+            "  \"scores\": {\n"
+            "    \"clarity\": integer 1-10,\n"
+            "    \"technical_depth\": integer 1-10,\n"
+            "    \"communication\": integer 1-10,\n"
+            "    \"problem_solving\": integer 1-10\n"
+            "  },\n"
+            "  \"strengths\": string[],\n"
+            "  \"improvement_areas\": string[],\n"
+            "  \"summary\": string,\n"
+            "  \"next_steps\": string[]\n"
+            "}\n\n"
+            "Interview transcript:\n"
+            f"{transcript}"
+        )
+
+        full_messages = [
+            {"role": "system", "content": feedback_system_prompt},
+            {"role": "user", "content": feedback_request},
+        ]
+
+        logger.info("Generating structured interview feedback")
+        raw_feedback = self._call_api(full_messages)
+        parsed_feedback = self._extract_json_payload(raw_feedback)
+
+        # Ensure all expected fields exist, even if model omits some.
+        default = self._default_feedback()
+        parsed_feedback.setdefault("overall_score", default["overall_score"])
+        parsed_feedback.setdefault("scores", default["scores"])
+        parsed_feedback.setdefault("strengths", default["strengths"])
+        parsed_feedback.setdefault("improvement_areas", default["improvement_areas"])
+        parsed_feedback.setdefault("summary", default["summary"])
+        parsed_feedback.setdefault("next_steps", default["next_steps"])
+
+        return parsed_feedback
