@@ -11,13 +11,16 @@ This project helps you practice for technical interviews by having back-and-fort
 - ✅ Topic and difficulty selection
 - ✅ Persona-based prompting
 - ✅ CLI interface
+- ✅ Error handling with exponential backoff retry logic
+- ✅ Comprehensive logging for debugging
+- ✅ Graceful error recovery and user prompts
+- ✅ Structured end-of-session feedback (JSON-based scores + improvements)
 
 ### Future Phases
-- Phase 2: Structured feedback with JSON parsing
-- Phase 3: SQLite persistence and session history
-- Phase 4: Web UI and analytics
+- Phase 2: SQLite persistence and session history
+- Phase 3: Web UI and analytics
 
-## Setup
+## Setup 
 
 ### Prerequisites
 - Python 3.8+
@@ -66,10 +69,12 @@ Type `quit` at any time to end the interview.
 
 ### Core Components
 
-- **`config.py`**: Configuration, topics, difficulty levels
-- **`llm_client.py`**: OpenAI API integration
+- **`config.py`**: Configuration, topics, difficulty levels, retry settings
+- **`llm_client.py`**: OpenAI API integration with retry logic
 - **`interview_session.py`**: Interview state management and multi-turn logic
-- **`cli.py`**: Terminal user interface
+- **`cli.py`**: Terminal user interface with error handling
+- **`logger.py`**: Logging configuration (file + console handlers)
+- **`utils.py`**: Utility functions (retry decorator, validation, helpers)
 
 ### Message Flow
 
@@ -101,6 +106,30 @@ Edit `config.py` to:
 - Adjust temperature (creativity) setting
 - Modify system prompts for each interviewer type
 - Set max conversation length
+- Configure retry behavior (max attempts, backoff factor, max wait time)
+- Adjust API timeout
+
+## Error Handling
+
+The application includes robust error handling for common issues:
+
+### API Errors
+- **Rate Limits**: Automatically retries with exponential backoff
+- **Timeouts**: Detects slow connections and retries
+- **Connection Errors**: Retries temporary network issues
+- **Missing API Key**: Clear error message on startup
+
+### User Recovery
+When an API error occurs, you have three options:
+1. **Retry** - Try the question again
+2. **Quit** - End the interview and exit
+3. **Start New** - Begin a new interview with different topic/difficulty
+
+### Logging
+All errors and API calls are logged to `logs/interview_TIMESTAMP.log` for debugging.
+
+Run time logs show in the console (warnings/errors only).
+Full debug logs are in the log file.
 
 ## Cost Considerations
 
@@ -112,17 +141,20 @@ Each API call uses tokens. For Phase 1 testing:
 ## Next Steps
 
 Phase 2 will add:
-- Structured feedback (scores, improvement areas)
-- JSON response parsing
-- Session end report
-
-Phase 3 will add:
 - SQLite database for session history
 - Resume past sessions
 - Progress tracking
+
+Phase 3 will add:
+- Simple web UI
+- Session analytics dashboard
+- Topic and performance trends
 
 ## Notes
 
 - This is a practice tool; interviewer feedback is generative and should supplement real interview prep
 - Experiment with different topics and difficulties
 - The LLM's responses improve with better prompt engineering
+- Logs are saved to `logs/` directory for debugging
+- Automatic retry with exponential backoff handles rate limits and temporary failures
+- All errors are logged; check logs if you encounter issues
