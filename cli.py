@@ -9,6 +9,7 @@ from interview_session import InterviewSession
 from config import Config
 from utils import RateLimitException, TimeoutException, APIException
 from logger import get_logger
+from database import InterviewDatabase
 
 logger = get_logger()
 
@@ -78,6 +79,78 @@ def print_structured_feedback(feedback: dict):
         print("\nNext Steps:")
         for item in next_steps:
             print(f"  - {item}")
+
+
+def show_main_menu() -> str:
+    """Show main menu and get user choice."""
+    print_header("AI MOCK INTERVIEWER")
+    print("What would you like to do?\n")
+    print("  1. Start new interview")
+    print("  2. View past interviews")
+    print("  3. View statistics")
+    print("  4. Exit")
+    
+    while True:
+        choice = input("\nEnter your choice (1-4): ").strip()
+        if choice in ["1", "2", "3", "4"]:
+            return choice
+        print("Please enter a number between 1 and 4.")
+
+
+def show_session_history() -> None:
+    """Display list of past interview sessions."""
+    print_section("INTERVIEW HISTORY")
+    
+    db = InterviewDatabase()
+    sessions = db.list_sessions(limit=50)
+    
+    if not sessions:
+        print("No past interviews found.\n")
+        return
+    
+    print(f"Found {len(sessions)} past interviews:\n")
+    for i, session in enumerate(sessions, 1):
+        topic = session["topic"].replace("_", " ").title()
+        difficulty = session["difficulty"].capitalize()
+        score = session["overall_score"] or "N/A"
+        created = session["created_at"][:10] if session["created_at"] else "N/A"
+        
+        print(f"{i}. {topic} ({difficulty}) - Score: {score}/10 - {created}")
+    
+    print("\nEnter session number to view details, or press Enter to go back: ", end="")
+    choice = input().strip()
+    
+    if choice.isdigit() and 1 <= int(choice) <= len(sessions):
+        session_id = sessions[int(choice) - 1]["id"]
+        show_session_details(session_id, db)
+
+
+def show_session_details(session_id: int, db: InterviewDatabase) -> None:
+    """Display details of a specific session."""
+    session_data = db.get_session(session_id)
+    if not session_data:
+        print_error("Session not found.")
+        return
+    
+    print_section(f"SESSION #{session_id} DETAILS")
+    
+    session = session_data["session"]
+    messages = session_data["messages"]
+    feedback = session_data["feedback"]
+    
+    print(f"Topic: {session['topic'].replace('_', ' ').title()}")
+    print(f"Difficulty: {session['difficulty'].capitalize()}")
+    print(f"Date: {session['created_at'][:10]}")
+    print(f"Questions Asked: {session['turn_count']}")
+    
+    print("\n--- Conversation Transcript ---\n")
+    for msg in messages:
+        role = "You" if msg["role"] == "user" else "Interviewer"
+        content = msg["content"][:100] + "..." if len(msg["content"]) > 100 else msg["content"]
+        print(f"{role}: {content}")
+    
+    print()
+    show_structured_feedback(feedback)
 
 
 def select_topic() -> str:
@@ -255,10 +328,57 @@ def run_interview():
         return
 
 
+def show_statistics() -> None:
+    """Display interview statistics."""
+    print_section("INTERVIEW STATISTICS")
+    
+    db = InterviewDatabase()
+    stats = db.get_stats()
+    
+    print(f"Total Interviews: {stats['total_sessions']}")
+    print(f"Average Score: {stats['average_score']}/10")
+    
+    if stats["by_topic"]:
+        print("\nBy Topic:")
+        for item in stats["by_topic"]:
+            print(f"  - {item['topic'].replace('_', ' ').title()}: {item['count']} interviews, avg score {item['avg_score']}")
+    
+    if stats["by_difficulty"]:
+        print("\nBy Difficulty:")
+        for item in stats["by_difficulty"]:
+            print(f"  - {item['difficulty'].capitalize()}: {item['count']} interviews, avg score {item['avg_score']}")
+    
+    print()
+
+
+def main_loop():
+    """Main application loop with menu."""
+    while True:
+        try:
+            choice = show_main_menu()
+            
+            if choice == "1":
+                run_interview()
+            elif choice == "2":
+                show_session_history()
+            elif choice == "3":
+                show_statistics()
+            elif choice == "4":
+                print("\nGoodbye!\n")
+                sys.exit(0)
+        
+        except KeyboardInterrupt:
+            print("\n\nExiting AI Mock Interviewer.")
+            sys.exit(0)
+        except Exception as e:
+            print_error(f"Unexpected error: {str(e)}")
+            logger.error(f"Unexpected error: {type(e).__name__}: {str(e)}", exc_info=True)
+
+
 if __name__ == "__main__":
     try:
         logger.info("AI Mock Interviewer started")
-        run_interview()
+        main_loop()
         logger.info("AI Mock Interviewer ended normally")
     except Exception as e:
         logger.critical(f"Critical error: {type(e).__name__}: {str(e)}", exc_info=True)
