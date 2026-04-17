@@ -10,15 +10,17 @@ This project helps you practice for technical interviews by having back-and-fort
 - ✅ Multi-turn conversation management
 - ✅ Topic and difficulty selection
 - ✅ Persona-based prompting
-- ✅ CLI interface
+- ✅ CLI interface with menu
 - ✅ Error handling with exponential backoff retry logic
 - ✅ Comprehensive logging for debugging
 - ✅ Graceful error recovery and user prompts
 - ✅ Structured end-of-session feedback (JSON-based scores + improvements)
+- ✅ SQLite persistence for session history
+- ✅ View past interviews and statistics
 
 ### Future Phases
-- Phase 2: SQLite persistence and session history
-- Phase 3: Web UI and analytics
+- Phase 2: Simple web UI for better UX
+- Phase 3: Advanced analytics and progress tracking
 
 ## Setup 
 
@@ -57,22 +59,31 @@ Run the CLI:
 python cli.py
 ```
 
-Follow the prompts to:
-1. Select an interview topic
-2. Choose a difficulty level (junior, mid, senior)
-3. Answer interview questions
-4. Get feedback on your responses
+### Main Menu
+1. **Start new interview** - Begin a practice interview with a topic and difficulty level
+2. **View past interviews** - Browse history, select a session to review detailed feedback
+3. **View statistics** - See overall performance metrics by topic and difficulty
+4. **Exit** - Quit the application
 
-Type `quit` at any time to end the interview.
+### Interview Session
+- Answer questions from the AI interviewer
+- Type `quit` to end the interview at any time
+- At the end, receive structured feedback with scores and improvement areas
+
+### Data Storage
+- All sessions are automatically saved to `interview_history.db`
+- Conversations, feedback, and metrics are persisted
+- You can review past interviews anytime from the history menu
 
 ## Architecture
 
 ### Core Components
 
 - **`config.py`**: Configuration, topics, difficulty levels, retry settings
-- **`llm_client.py`**: OpenAI API integration with retry logic
+- **`llm_client.py`**: OpenAI API integration with retry logic and feedback generation
 - **`interview_session.py`**: Interview state management and multi-turn logic
-- **`cli.py`**: Terminal user interface with error handling
+- **`cli.py`**: Terminal user interface with main menu and history browsing
+- **`database.py`**: SQLite persistence layer for sessions and feedback
 - **`logger.py`**: Logging configuration (file + console handlers)
 - **`utils.py`**: Utility functions (retry decorator, validation, helpers)
 
@@ -99,15 +110,27 @@ Response flows back up and is displayed
 - **Behavioral**: Teamwork, decision-making, conflict resolution
 - **Databases**: SQL, schema design, indexing, optimization
 
-## Configuration
+## Database Schema
 
-Edit `config.py` to:
-- Change the LLM model
-- Adjust temperature (creativity) setting
-- Modify system prompts for each interviewer type
-- Set max conversation length
-- Configure retry behavior (max attempts, backoff factor, max wait time)
-- Adjust API timeout
+The `interview_history.db` SQLite database contains:
+
+### sessions table
+- Session metadata: topic, difficulty, scores, timestamps
+- Tracks overall score and per-dimension scores
+
+### messages table
+- Conversation transcript: all user and interviewer messages
+- Turn order for each message
+
+### feedback table
+- Structured feedback (JSON): strengths, improvement areas, next steps
+- Links to session record
+
+This allows you to:
+- Review past interview conversations
+- Track progress over time
+- Filter by topic and difficulty
+- Export sessions as JSON
 
 ## Error Handling
 
@@ -131,6 +154,20 @@ All errors and API calls are logged to `logs/interview_TIMESTAMP.log` for debugg
 Run time logs show in the console (warnings/errors only).
 Full debug logs are in the log file.
 
+## Customization
+
+### Add a new interview topic
+Edit `config.py` and add to `INTERVIEW_TOPICS`:
+```python
+"custom_topic": "You are an expert interviewer in custom_topic...",
+```
+
+### Change database location
+Set `DB_FILE` in `database.py` to a custom path.
+
+### Adjust feedback format
+Edit the feedback JSON schema in `llm_client.py` `generate_structured_feedback()`.
+
 ## Cost Considerations
 
 Each API call uses tokens. For Phase 1 testing:
@@ -141,14 +178,14 @@ Each API call uses tokens. For Phase 1 testing:
 ## Next Steps
 
 Phase 2 will add:
-- SQLite database for session history
-- Resume past sessions
-- Progress tracking
+- Simple web UI (Flask + HTML/CSS)
+- Visual progress dashboard
+- Export interviews as PDF
 
 Phase 3 will add:
-- Simple web UI
-- Session analytics dashboard
-- Topic and performance trends
+- Advanced analytics
+- Performance trends over time
+- Recommendations based on weak areas
 
 ## Notes
 
