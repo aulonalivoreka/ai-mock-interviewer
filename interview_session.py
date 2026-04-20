@@ -3,6 +3,7 @@ from llm_client import InterviewLLMClient
 from config import Config
 from utils import validate_non_empty, APIException
 from logger import get_logger
+from database import InterviewDatabase
 
 logger = get_logger()
 
@@ -10,7 +11,7 @@ logger = get_logger()
 class InterviewSession:
     """Manages the state and flow of a single interview session."""
     
-    def __init__(self, topic: str, difficulty: str):
+    def __init__(self, topic: str, difficulty: str, save_to_db: bool = True):
         if topic not in Config.INTERVIEW_TOPICS:
             raise ValueError(
                 f"Invalid topic '{topic}'. Choose from: {', '.join(Config.INTERVIEW_TOPICS.keys())}"
@@ -23,12 +24,15 @@ class InterviewSession:
         self.topic = topic
         self.difficulty = difficulty
         self.system_prompt = Config.INTERVIEW_TOPICS[topic]
+        self.save_to_db = save_to_db
         
         try:
             self.llm_client = InterviewLLMClient()
         except APIException as e:
             logger.error(f"Failed to initialize LLM client: {str(e)}")
             raise
+        
+        self.db = InterviewDatabase() if save_to_db else None
         
         # Message history for multi-turn conversation
         self.messages: List[Dict[str, str]] = []
@@ -119,7 +123,8 @@ class InterviewSession:
     def end_session(self) -> Dict:
         """
         End the interview session and return session data.
-        
+        Optionally saves to database if enabled.
+
         Returns:
             Dictionary containing session summary and message history
         """
@@ -140,9 +145,21 @@ class InterviewSession:
             "messages": self.messages,
             "feedback": feedback,
         }
-        logger.info(f"Interview ended after {self.turn_count} turns")
-        return session_data
-    
+        
+        # Save to database if enabled
+        if self.save_to_db and self.db:
+            try:
+                session_id = self.db.save_session(
+                    topic=self.topic,
+                    difficulty=self.difficulty,
+                    messages=self.messages,
+                    feedback=feedback,
+                )
+                session_data["session_id"] = session_id
+                logger.info(f"Session saved to database with ID: {session_id}")
+            except Exception as e:
+                logger.error(f"Failed to save session to database: {str(e)}")
+        
     def get_conversation_length(self) -> int:
         """Return the number of turns in the conversation."""
         return len(self.messages)
