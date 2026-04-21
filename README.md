@@ -17,6 +17,7 @@ This project helps you practice for technical interviews by having back-and-fort
 - ✅ Structured end-of-session feedback (JSON-based scores + improvements)
 - ✅ SQLite persistence for session history
 - ✅ View past interviews and statistics
+- ✅ Export sessions as Markdown or JSON
 
 ### Future Phases
 - Phase 2: Simple web UI for better UX
@@ -63,7 +64,16 @@ python cli.py
 1. **Start new interview** - Begin a practice interview with a topic and difficulty level
 2. **View past interviews** - Browse history, select a session to review detailed feedback
 3. **View statistics** - See overall performance metrics by topic and difficulty
-4. **Exit** - Quit the application
+4. **Export all sessions** - Bulk export interviews as Markdown, JSON, or combined JSON
+5. **Exit** - Quit the application
+
+### Session Details & Export
+When viewing a past interview, you can:
+- View full conversation transcript
+- See detailed feedback scores and improvements
+- Export that session as:
+  - **Markdown** - Human-readable format, great for sharing
+  - **JSON** - Machine-readable, for analysis or archiving
 
 ### Interview Session
 - Answer questions from the AI interviewer
@@ -167,6 +177,26 @@ Set `DB_FILE` in `database.py` to a custom path.
 
 ### Adjust feedback format
 Edit the feedback JSON schema in `llm_client.py` `generate_structured_feedback()`.
+
+## Export Formats
+
+### Markdown Export
+Each session exports as a readable Markdown file with:
+- Session metadata (date, topic, difficulty)
+- All performance scores
+- Full conversation transcript
+- Structured feedback with strengths and improvement areas
+- Recommended next steps
+
+Filename: `interview_session_{id}.md`
+
+### JSON Export
+Full structured data export with:
+- Session record
+- Complete message history
+- Parsed feedback object
+
+Filename: `interview_session_{id}.json` or `all_sessions.json` (bulk)
 
 ## Cost Considerations
 
