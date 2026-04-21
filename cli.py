@@ -5,6 +5,7 @@ Run: python cli.py
 """
 
 import sys
+import json
 from interview_session import InterviewSession
 from config import Config
 from utils import RateLimitException, TimeoutException, APIException
@@ -88,13 +89,14 @@ def show_main_menu() -> str:
     print("  1. Start new interview")
     print("  2. View past interviews")
     print("  3. View statistics")
-    print("  4. Exit")
+    print("  4. Export all sessions")
+    print("  5. Exit")
     
     while True:
-        choice = input("\nEnter your choice (1-4): ").strip()
-        if choice in ["1", "2", "3", "4"]:
+        choice = input("\nEnter your choice (1-5): ").strip()
+        if choice in ["1", "2", "3", "4", "5"]:
             return choice
-        print("Please enter a number between 1 and 4.")
+        print("Please enter a number between 1 and 5.")
 
 
 def show_session_history() -> None:
@@ -150,8 +152,34 @@ def show_session_details(session_id: int, db: InterviewDatabase) -> None:
         print(f"{role}: {content}")
     
     print()
-    show_structured_feedback(feedback)
-
+    print_structured_feedback(feedback)    
+    # Export options
+    print("\n" + "-" * 60)
+    print("\nExport this session:")
+    print("  1. Export as Markdown")
+    print("  2. Export as JSON")
+    print("  3. Back to history")
+    
+    while True:
+        choice = input("\nEnter choice (1-3): ").strip()
+        if choice == "1":
+            filename = f"interview_session_{session_id}.md"
+            if db.export_session_markdown(session_id, filename):
+                print_info(f"Session exported to {filename}")
+            else:
+                print_error("Failed to export session.")
+            break
+        elif choice == "2":
+            filename = f"interview_session_{session_id}.json"
+            if db.export_session_json(session_id, filename):
+                print_info(f"Session exported to {filename}")
+            else:
+                print_error("Failed to export session.")
+            break
+        elif choice == "3":
+            break
+        else:
+            print("Please enter 1, 2, or 3.")
 
 def select_topic() -> str:
     """Let user select an interview topic."""
@@ -351,6 +379,58 @@ def show_statistics() -> None:
     print()
 
 
+def export_all_sessions() -> None:
+    """Export all sessions to files."""
+    print_section("EXPORT ALL SESSIONS")
+    
+    db = InterviewDatabase()
+    sessions = db.list_sessions(limit=1000)
+    
+    if not sessions:
+        print_info("No sessions to export.")
+        return
+    
+    print(f"Found {len(sessions)} sessions.")
+    print("\nExport format:")
+    print("  1. Markdown (one file per session, human-readable)")
+    print("  2. JSON (one file per session, machine-readable)")
+    print("  3. Single JSON file (all sessions combined)")
+    print("  4. Cancel")
+    
+    while True:
+        choice = input("\nEnter choice (1-4): ").strip()
+        
+        if choice == "1":
+            for session in sessions:
+                filename = f"session_{session['id']}_{session['topic']}.md"
+                db.export_session_markdown(session['id'], filename)
+            print_info(f"Exported {len(sessions)} sessions as Markdown files")
+            break
+        
+        elif choice == "2":
+            for session in sessions:
+                filename = f"session_{session['id']}_{session['topic']}.json"
+                db.export_session_json(session['id'], filename)
+            print_info(f"Exported {len(sessions)} sessions as JSON files")
+            break
+        
+        elif choice == "3":
+            all_data = [db.get_session(s['id']) for s in sessions]
+            try:
+                with open("all_sessions.json", "w") as f:
+                    json.dump(all_data, f, indent=2)
+                print_info(f"Exported all {len(sessions)} sessions to all_sessions.json")
+            except Exception as e:
+                print_error(f"Failed to export: {str(e)}")
+            break
+        
+        elif choice == "4":
+            break
+        
+        else:
+            print("Please enter 1, 2, 3, or 4.")
+
+
 def main_loop():
     """Main application loop with menu."""
     while True:
@@ -364,6 +444,8 @@ def main_loop():
             elif choice == "3":
                 show_statistics()
             elif choice == "4":
+                export_all_sessions()
+            elif choice == "5":
                 print("\nGoodbye!\n")
                 sys.exit(0)
         
