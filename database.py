@@ -394,3 +394,98 @@ class InterviewDatabase:
         except Exception as e:
             logger.error(f"Failed to export session: {str(e)}")
             return False
+
+    def export_session_markdown(self, session_id: int, filepath: str) -> bool:
+        """
+        Export a session as a formatted Markdown file.
+
+        Args:
+            session_id: Session ID
+            filepath: Path to export to
+
+        Returns:
+            True if successful, False otherwise
+        """
+        session_data = self.get_session(session_id)
+        if not session_data:
+            return False
+
+        try:
+            session = session_data["session"]
+            messages = session_data["messages"]
+            feedback = session_data["feedback"]
+
+            # Build Markdown content
+            md_lines = []
+            md_lines.append(f"# Interview Session #{session_id}")
+            md_lines.append("")
+
+            # Metadata
+            md_lines.append("## Session Information")
+            md_lines.append(f"- **Topic**: {session['topic'].replace('_', ' ').title()}")
+            md_lines.append(f"- **Difficulty**: {session['difficulty'].capitalize()}")
+            md_lines.append(f"- **Date**: {session['created_at'][:10]}")
+            md_lines.append(f"- **Time**: {session['created_at'][11:19]}")
+            md_lines.append(f"- **Questions Asked**: {session['turn_count']}")
+            md_lines.append("")
+
+            # Scores
+            md_lines.append("## Performance Scores")
+            md_lines.append(f"- **Overall Score**: {session['overall_score']}/10")
+            md_lines.append(f"- **Clarity**: {session['clarity_score']}/10")
+            md_lines.append(f"- **Technical Depth**: {session['depth_score']}/10")
+            md_lines.append(f"- **Communication**: {session['communication_score']}/10")
+            md_lines.append(f"- **Problem Solving**: {session['problem_solving_score']}/10")
+            md_lines.append("")
+
+            # Conversation Transcript
+            md_lines.append("## Interview Transcript")
+            md_lines.append("")
+            for msg in messages:
+                role = "**You**" if msg["role"] == "user" else "**Interviewer**"
+                content = msg["content"]
+                md_lines.append(f"{role}:")
+                md_lines.append("")
+                md_lines.append(content)
+                md_lines.append("")
+
+            # Feedback
+            md_lines.append("## Feedback")
+            md_lines.append("")
+
+            if feedback.get("summary"):
+                md_lines.append("### Summary")
+                md_lines.append(feedback["summary"])
+                md_lines.append("")
+
+            strengths = feedback.get("strengths", [])
+            if strengths:
+                md_lines.append("### Strengths")
+                for item in strengths:
+                    md_lines.append(f"- {item}")
+                md_lines.append("")
+
+            improvements = feedback.get("improvement_areas", [])
+            if improvements:
+                md_lines.append("### Areas to Improve")
+                for item in improvements:
+                    md_lines.append(f"- {item}")
+                md_lines.append("")
+
+            next_steps = feedback.get("next_steps", [])
+            if next_steps:
+                md_lines.append("### Next Steps")
+                for item in next_steps:
+                    md_lines.append(f"- {item}")
+                md_lines.append("")
+
+            # Write to file
+            with open(filepath, "w") as f:
+                f.write("\n".join(md_lines))
+
+            logger.info(f"Session {session_id} exported to Markdown: {filepath}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to export session to Markdown: {str(e)}")
+            return False
