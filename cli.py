@@ -91,6 +91,7 @@ def show_main_menu() -> str:
     print("  3. View statistics")
     print("  4. Export all sessions")
     print("  5. Exit")
+    print("  6. Topic recommendations")
     
     while True:
         choice = input("\nEnter your choice (1-5): ").strip()
@@ -379,6 +380,27 @@ def show_statistics() -> None:
     print()
 
 
+def show_recommendations() -> None:
+    """Compute and display topic recommendations based on past sessions."""
+    print_section("TOPIC RECOMMENDATIONS")
+
+    db = InterviewDatabase()
+    from recommendations import generate_recommendations
+
+    recs = generate_recommendations(db, top_n=5)
+    if not recs:
+        print_info("Not enough data to generate recommendations. Do a few interviews first.")
+        return
+
+    for i, r in enumerate(recs, 1):
+        print(f"{i}. Topic: {r['topic'].replace('_', ' ').title()} - Avg Overall: {r['averages']['avg_overall']}/10")
+        print(f"   Weakest: {r['weakest_dimension']}")
+        print("   Suggestions:")
+        for s in r['suggestions']:
+            print(f"     - {s}")
+        print()
+
+
 def export_all_sessions() -> None:
     """Export all sessions to files."""
     print_section("EXPORT ALL SESSIONS")
@@ -448,6 +470,8 @@ def main_loop():
             elif choice == "5":
                 print("\nGoodbye!\n")
                 sys.exit(0)
+            elif choice == "6":
+                show_recommendations()
         
         except KeyboardInterrupt:
             print("\n\nExiting AI Mock Interviewer.")
