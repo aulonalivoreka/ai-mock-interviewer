@@ -1,9 +1,6 @@
-import os
-import shutil
-import tempfile
-
+import database
 from database import InterviewDatabase
-from recommendations import generate_recommendations
+from recommendations import analyze_sessions, generate_recommendations
 
 
 def make_feedback(overall, clarity, depth, communication, problem_solving):
@@ -22,39 +19,43 @@ def make_feedback(overall, clarity, depth, communication, problem_solving):
     }
 
 
-def test_generate_recommendations(tmp_path):
-    # Use a temporary DB file
-    db_file = tmp_path / "test_interviews.db"
-    # Copy the module and adjust DB_FILE if needed by temporarily setting env var
+def test_generate_recommendations_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_FILE", str(tmp_path / "empty.db"))
     db = InterviewDatabase()
 
-    # Clean any existing DB in working dir for test isolation
-    if os.path.exists(db.db_file):
-        try:
-            os.remove(db.db_file)
-        except Exception:
-            pass
+    recs = generate_recommendations(db, top_n=3)
+    assert recs == []
+
+
+def test_generate_recommendations_ranking_and_weak_dimension(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_FILE", str(tmp_path / "ranked.db"))
+    db = InterviewDatabase()
 
     # Create sample sessions
     messages = [{"role": "user", "content": "Answer 1"}, {"role": "assistant", "content": "Q1"}]
 
     # Session A: system_design weak
     feedback_a = make_feedback(4, 3, 5, 4, 4)
-    sid_a = db.save_session("system_design", "mid", messages, feedback_a)
+    db.save_session("system_design", "mid", messages, feedback_a)
 
     # Session B: algorithms moderate
     feedback_b = make_feedback(6, 6, 6, 6, 6)
-    sid_b = db.save_session("algorithms", "junior", messages, feedback_b)
+    db.save_session("algorithms", "junior", messages, feedback_b)
 
     # Session C: behavioral weak communication
     feedback_c = make_feedback(5, 7, 5, 3, 5)
-    sid_c = db.save_session("behavioral", "mid", messages, feedback_c)
+    db.save_session("behavioral", "mid", messages, feedback_c)
+
+    analysis = analyze_sessions(db)
+    assert set(analysis.keys()) == {"system_design", "algorithms", "behavioral"}
+    assert analysis["system_design"]["avg_overall"] == 4
 
     recs = generate_recommendations(db, top_n=3)
-    # Should return up to 3 recommendations
     assert isinstance(recs, list)
-    assert len(recs) >= 1
+    assert len(recs) == 3
+    # Lowest overall topic should be first
+    assert recs[0]["topic"] == "system_design"
+    assert recs[0]["weakest_dimension"] == "clarity"
 
-    # Ensure the topics in recommendations are among our sample topics
     topics = {r["topic"] for r in recs}
     assert topics.issubset({"system_design", "algorithms", "behavioral"})
