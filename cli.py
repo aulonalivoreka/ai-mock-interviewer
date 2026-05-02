@@ -94,10 +94,10 @@ def show_main_menu() -> str:
     print("  6. Topic recommendations")
     
     while True:
-        choice = input("\nEnter your choice (1-5): ").strip()
-        if choice in ["1", "2", "3", "4", "5"]:
+        choice = input("\nEnter your choice (1-6): ").strip()
+        if choice in ["1", "2", "3", "4", "5", "6"]:
             return choice
-        print("Please enter a number between 1 and 5.")
+        print("Please enter a number between 1 and 6.")
 
 
 def show_session_history() -> None:
@@ -264,12 +264,14 @@ def handle_api_error(error: Exception) -> bool:
             print("Please enter 'R', 'Q', or 'S'.")
 
 
-def run_interview():
+def run_interview(topic: str = None, difficulty: str = None):
     """Main interview loop."""
     try:
         # Selection phase
-        topic = select_topic()
-        difficulty = select_difficulty()
+        if topic is None:
+            topic = select_topic()
+        if difficulty is None:
+            difficulty = select_difficulty()
         
         # Start session
         print_section(f"Starting {difficulty.upper()} {topic.upper()} Interview")
@@ -399,6 +401,24 @@ def show_recommendations() -> None:
         for s in r['suggestions']:
             print(f"     - {s}")
         print()
+
+    print("Practice from recommendations:")
+    print("  Enter recommendation number to start an interview on that topic")
+    print("  Or press Enter to go back")
+
+    choice = input("\nYour choice: ").strip()
+    if not choice:
+        return
+
+    if not choice.isdigit() or not (1 <= int(choice) <= len(recs)):
+        print_warning("Invalid selection. Returning to menu.")
+        return
+
+    selected = recs[int(choice) - 1]
+    recommended_topic = selected["topic"]
+    print_info(f"Starting interview for recommended topic: {recommended_topic.replace('_', ' ').title()}")
+    selected_difficulty = select_difficulty()
+    run_interview(topic=recommended_topic, difficulty=selected_difficulty)
 
 
 def export_all_sessions() -> None:
