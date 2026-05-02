@@ -66,6 +66,13 @@ python cli.py
 3. **View statistics** - See overall performance metrics by topic and difficulty
 4. **Export all sessions** - Bulk export interviews as Markdown, JSON, or combined JSON
 5. **Exit** - Quit the application
+6. **Topic recommendations** - Get weakest-topic suggestions and start practice directly
+
+### Topic Recommendations
+- Analyzes your saved sessions and ranks weakest topics by average overall score
+- Highlights weakest dimension per topic (clarity, depth, communication, problem solving)
+- Suggests concrete next steps for improvement
+- Lets you choose a recommended topic and immediately start a new interview
 
 ### Session Details & Export
 When viewing a past interview, you can:
