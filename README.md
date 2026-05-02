@@ -215,7 +215,7 @@ Phase 2 will add:
 Phase 3 will add:
 - Advanced analytics
 - Performance trends over time
-- Recommendations based on weak areas
+- Recommendations based on weak areas (implemented in CLI)
 
 ## Notes
 
